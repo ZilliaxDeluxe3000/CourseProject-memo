@@ -9,12 +9,17 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 数据库帮助类
+ * 功能：管理 SQLite 数据库的创建、升级以及 CRUD 操作
+ * 表名：memos，存储所有备忘录数据
+ */
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "memo_database.db";
     private static final int DATABASE_VERSION = 1;
 
-    // 备忘录表
+    // 表名和字段常量
     private static final String TABLE_MEMOS = "memos";
     private static final String COLUMN_ID = "id";
     private static final String COLUMN_TITLE = "title";
@@ -26,7 +31,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COLUMN_CREATE_TIME = "create_time";
     private static final String COLUMN_UPDATE_TIME = "update_time";
 
-    // 创建表的SQL语句
+    /** 建表 SQL 语句 */
     private static final String CREATE_MEMOS_TABLE =
             "CREATE TABLE " + TABLE_MEMOS + " (" +
                     COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
@@ -44,25 +49,24 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
 
+    /** 首次创建数据库时调用：执行建表语句 */
     @Override
     public void onCreate(SQLiteDatabase db) {
         db.execSQL(CREATE_MEMOS_TABLE);
-
-        // 插入示例数据
-        insertSampleData(db);
     }
 
+    /** 数据库升级时调用：删除旧表并重建 */
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_MEMOS);
         onCreate(db);
     }
 
-    private void insertSampleData(SQLiteDatabase db) {
-
-    }
-
-    // 插入备忘录
+    /**
+     * 插入一条新的备忘录
+     * @param memo 备忘录对象
+     * @return 新记录的自增主键 ID，失败返回 -1
+     */
     public long insertMemo(Memo memo) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -81,7 +85,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return id;
     }
 
-    // 更新备忘录
+    /**
+     * 更新一条已有的备忘录
+     * @param memo 包含最新数据的备忘录对象（需包含 ID）
+     * @return true 更新成功，false 更新失败
+     */
     public boolean updateMemo(Memo memo) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -100,7 +108,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return rowsAffected > 0;
     }
 
-    // 删除备忘录
+    /**
+     * 根据 ID 删除一条备忘录
+     * @param id 备忘录 ID
+     * @return true 删除成功，false 删除失败
+     */
     public boolean deleteMemo(long id) {
         SQLiteDatabase db = this.getWritableDatabase();
         int rowsAffected = db.delete(TABLE_MEMOS,
@@ -109,7 +121,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return rowsAffected > 0;
     }
 
-    // 获取所有备忘录
+    /**
+     * 获取所有备忘录（按更新时间降序排列）
+     * @return 备忘录列表
+     */
     public List<Memo> getAllMemos() {
         List<Memo> memoList = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -129,7 +144,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return memoList;
     }
 
-    // 根据ID获取备忘录
+    /**
+     * 根据 ID 查询单条备忘录
+     * @param id 备忘录 ID
+     * @return 备忘录对象，不存在则返回 null
+     */
     public Memo getMemoById(long id) {
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.query(TABLE_MEMOS, null,
@@ -146,6 +165,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return memo;
     }
 
+    /**
+     * 从 Cursor 中读取数据，转换为 Memo 对象
+     */
     private Memo cursorToMemo(Cursor cursor) {
         Memo memo = new Memo();
         memo.setId(cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_ID)));
@@ -161,7 +183,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     /**
-     * 清除所有数据
+     * 清除所有数据（用于"清除数据"功能）
      */
     public void clearAllData() {
         SQLiteDatabase db = this.getWritableDatabase();

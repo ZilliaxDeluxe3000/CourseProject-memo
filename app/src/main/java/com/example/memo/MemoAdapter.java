@@ -6,7 +6,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.ImageButton;
-import android.widget.RatingBar;
 import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
@@ -16,23 +15,26 @@ import java.util.Locale;
 
 /**
  * 备忘录列表适配器
+ * 功能：将 Memo 数据列表绑定到 ListView 的每个列表项
+ * 每个列表项显示：优先级指示色块、标题、分类标签、内容预览、更新日期、编辑/删除按钮
  */
 public class MemoAdapter extends BaseAdapter {
 
     private Context context;
-    private List<com.example.memo.Memo> memoList;
+    private List<Memo> memoList;
     private OnMemoActionListener listener;
     private SimpleDateFormat dateFormat;
 
-    public MemoAdapter(Context context, List<com.example.memo.Memo> memoList) {
+    public MemoAdapter(Context context, List<Memo> memoList) {
         this.context = context;
         this.memoList = memoList;
         this.dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
     }
 
+    /** 列表项操作回调接口（编辑/删除） */
     public interface OnMemoActionListener {
-        void onEdit(com.example.memo.Memo memo);
-        void onDelete(com.example.memo.Memo memo);
+        void onEdit(Memo memo);
+        void onDelete(Memo memo);
     }
 
     public void setOnMemoActionListener(OnMemoActionListener listener) {
@@ -54,10 +56,15 @@ public class MemoAdapter extends BaseAdapter {
         return memoList.get(position).getId();
     }
 
+    /**
+     * 为每个列表项创建/复用 View 并绑定数据
+     * 使用 ViewHolder 模式优化 ListView 滑动性能
+     */
     @Override
     public View getView(int position, View convertView, ViewGroup parent) {
         ViewHolder holder;
 
+        // 如果 convertView 为 null，则创建新视图并绑定 ViewHolder
         if (convertView == null) {
             convertView = LayoutInflater.from(context).inflate(R.layout.item_memo, parent, false);
 
@@ -72,13 +79,13 @@ public class MemoAdapter extends BaseAdapter {
 
             convertView.setTag(holder);
         } else {
+            // 复用已有视图
             holder = (ViewHolder) convertView.getTag();
         }
 
-        // 获取当前备忘录
-        final com.example.memo.Memo memo = memoList.get(position);
+        final Memo memo = memoList.get(position);
 
-        // 设置优先级指示器颜色
+        // 根据优先级设置指示色块颜色
         int priorityColor;
         switch (memo.getPriority()) {
             case "高":
@@ -96,14 +103,12 @@ public class MemoAdapter extends BaseAdapter {
         }
         holder.priorityIndicator.setBackgroundColor(priorityColor);
 
-        // 设置标题和内容
+        // 设置标题、内容、分类、日期
         holder.tvTitle.setText(memo.getTitle());
         holder.tvContent.setText(memo.getContent());
-
-        // 设置分类
         holder.tvCategory.setText(memo.getCategory());
 
-        // 设置分类背景颜色
+        // 根据分类设置标签背景色
         int categoryColor;
         switch (memo.getCategory()) {
             case "工作":
@@ -118,18 +123,17 @@ public class MemoAdapter extends BaseAdapter {
         }
         holder.tvCategory.getBackground().setTint(categoryColor);
 
-        // 设置日期
         String dateStr = dateFormat.format(new Date(memo.getUpdateTime()));
         holder.tvDate.setText(dateStr);
 
-
-        // 设置按钮点击事件
+        // 编辑按钮点击事件
         holder.btnEdit.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onEdit(memo);
             }
         });
 
+        // 删除按钮点击事件
         holder.btnDelete.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onDelete(memo);
@@ -139,6 +143,7 @@ public class MemoAdapter extends BaseAdapter {
         return convertView;
     }
 
+    /** ViewHolder 静态内部类，缓存列表项中的子 View 引用 */
     private static class ViewHolder {
         View priorityIndicator;
         TextView tvTitle;

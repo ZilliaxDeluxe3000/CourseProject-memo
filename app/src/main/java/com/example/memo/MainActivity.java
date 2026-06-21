@@ -27,8 +27,13 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 主界面
+ * 功能：展示所有备忘录列表，提供搜索、分类筛选、添加、编辑、删除功能
+ */
 public class MainActivity extends AppCompatActivity {
 
+    // UI 组件
     private ListView lvMemos;
     private EditText etSearch;
     private RadioGroup rgCategory;
@@ -37,9 +42,10 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton btnSettings;
     private View emptyView;
 
+    // 数据和适配器
     private MemoAdapter memoAdapter;
-    private List<Memo> memoList;
-    private List<Memo> filteredMemoList;
+    private List<Memo> memoList;              // 数据库全量数据
+    private List<Memo> filteredMemoList;      // 过滤后的数据（显示用）
     private DatabaseHelper dbHelper;
     private SharedPreferences sharedPreferences;
 
@@ -53,10 +59,11 @@ public class MainActivity extends AppCompatActivity {
         setupListeners();
         loadMemos();
 
-        // 【核心修复】Android 13+ 动态申请通知权限 + 激活系统识别
+        // Android 13+ 动态申请通知权限 + 发送测试通知激活系统识别
         activateNotificationPermission();
     }
 
+    /** 初始化 UI 组件 */
     private void initViews() {
         lvMemos = findViewById(R.id.lv_memos);
         etSearch = findViewById(R.id.et_search);
@@ -67,6 +74,7 @@ public class MainActivity extends AppCompatActivity {
         emptyView = findViewById(R.id.empty_view);
     }
 
+    /** 初始化数据和适配器 */
     private void initData() {
         dbHelper = new DatabaseHelper(this);
         sharedPreferences = getSharedPreferences("memo", MODE_PRIVATE);
@@ -77,20 +85,21 @@ public class MainActivity extends AppCompatActivity {
         lvMemos.setAdapter(memoAdapter);
     }
 
+    /** 设置所有事件监听器 */
     private void setupListeners() {
-        // 添加备忘录
+        // 悬浮按钮：跳转到添加页面
         fabAdd.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, AddMemoActivity.class);
             startActivityForResult(intent, 100);
         });
 
-        // 设置页面
+        // 设置按钮：跳转到设置页面
         btnSettings.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, SettingsActivity.class);
             startActivity(intent);
         });
 
-        // 搜索功能
+        // 搜索框：实时过滤
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -106,10 +115,10 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // 分类筛选
+        // 分类筛选：点击切换显示不同分类的备忘录
         rgCategory.setOnCheckedChangeListener((group, checkedId) -> filterMemos());
 
-        // 列表项点击
+        // 点击列表项：跳转到编辑页面
         lvMemos.setOnItemClickListener((parent, view, position, id) -> {
             Memo memo = filteredMemoList.get(position);
             Intent intent = new Intent(MainActivity.this, AddMemoActivity.class);
@@ -117,7 +126,7 @@ public class MainActivity extends AppCompatActivity {
             startActivityForResult(intent, 101);
         });
 
-        // 设置适配器的删除和编辑监听器
+        // 适配器的编辑/删除回调
         memoAdapter.setOnMemoActionListener(new MemoAdapter.OnMemoActionListener() {
             @Override
             public void onEdit(Memo memo) {
@@ -133,22 +142,26 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /** 从数据库加载所有备忘录数据 */
     private void loadMemos() {
         memoList = dbHelper.getAllMemos();
         filterMemos();
         updateMemoCount();
     }
 
+    /** 根据搜索关键词和分类筛选数据 */
     private void filterMemos() {
         filteredMemoList.clear();
         String searchText = etSearch.getText().toString().toLowerCase().trim();
         String selectedCategory = getSelectedCategory();
 
         for (Memo memo : memoList) {
+            // 标题或内容包含搜索关键词
             boolean matchesSearch = searchText.isEmpty() ||
                     memo.getTitle().toLowerCase().contains(searchText) ||
                     memo.getContent().toLowerCase().contains(searchText);
 
+            // 分类匹配（"全部"时不过滤）
             boolean matchesCategory = selectedCategory.equals("全部") ||
                     memo.getCategory().equals(selectedCategory);
 
@@ -162,6 +175,7 @@ public class MainActivity extends AppCompatActivity {
         updateMemoCount();
     }
 
+    /** 获取当前选中的分类 */
     private String getSelectedCategory() {
         int checkedId = rgCategory.getCheckedRadioButtonId();
 
@@ -176,6 +190,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** 更新空视图：数据为空时显示提示，否则显示列表 */
     private void updateEmptyView() {
         if (filteredMemoList.isEmpty()) {
             emptyView.setVisibility(View.VISIBLE);
@@ -186,11 +201,13 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    /** 更新备忘录计数 */
     private void updateMemoCount() {
         String countText = "共" + filteredMemoList.size() + "条备忘录";
         tvMemoCount.setText(countText);
     }
 
+    /** 显示删除确认对话框 */
     private void showDeleteConfirmDialog(Memo memo) {
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle(getString(R.string.confirm_delete))
@@ -200,7 +217,7 @@ public class MainActivity extends AppCompatActivity {
                         loadMemos();
                         Toast.makeText(this, getString(R.string.delete_success), Toast.LENGTH_SHORT).show();
 
-                        // 取消相关的闹钟提醒
+                        // 同时取消该备忘录对应的闹钟
                         AlarmManager alarmManager = new AlarmManager(this);
                         alarmManager.cancelAlarm(memo.getId());
                     }
@@ -228,34 +245,28 @@ public class MainActivity extends AppCompatActivity {
     // ============================================================
 
     /**
-     * 激活通知权限：Android 13+ 动态申请 + 发送测试通知让系统识别
+     * 激活通知权限
+     * Android 13+ (API 33) 需要动态申请 POST_NOTIFICATIONS 权限
+     * 权限通过后发送一条测试通知，让系统将本应用标记为"会发送通知的应用"
      */
     private void activateNotificationPermission() {
-        // Android 13+ (API 33) 需要动态申请通知权限
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED) {
-                // 申请通知权限（系统会弹窗让用户选择）
                 requestPermissions(
                         new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
                         1001
                 );
-                return; // 等用户授权后再发测试通知
+                return;
             }
         }
-
-        // 已有权限（或 Android 13 以下），直接发送测试通知
         sendTestNotification();
     }
 
-    /**
-     * 发送一条测试通知，让系统识别你的应用会发通知
-     * 这样设置里的"不会发送通知"就会变成"允许通知"
-     */
+    /** 发送测试通知，让系统识别应用会发通知 */
     private void sendTestNotification() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             try {
-                // 1. 创建通知通道
                 NotificationChannel channel = new NotificationChannel(
                         "test_channel",
                         "测试通道",
@@ -265,7 +276,6 @@ public class MainActivity extends AppCompatActivity {
                 if (manager != null) {
                     manager.createNotificationChannel(channel);
 
-                    // 2. 构建测试通知
                     NotificationCompat.Builder builder = new NotificationCompat.Builder(this, "test_channel")
                             .setSmallIcon(R.drawable.ic_notification)
                             .setContentTitle("通知权限已激活")
@@ -273,34 +283,29 @@ public class MainActivity extends AppCompatActivity {
                             .setPriority(NotificationCompat.PRIORITY_HIGH)
                             .setAutoCancel(true);
 
-                    // 3. 发送（ID 用 999 特殊标记，不和闹钟冲突）
                     manager.notify(999, builder.build());
 
-                    // 4. 1秒后自动取消，不影响界面观感
+                    // 1秒后自动取消
                     new Handler().postDelayed(() -> {
                         try {
                             manager.cancel(999);
                         } catch (Exception e) {
-                            // 忽略取消时的异常
+                            // ignore
                         }
                     }, 1000);
                 }
             } catch (Exception e) {
-                // 如果 R.drawable.ic_notification 不存在，可以忽略
                 e.printStackTrace();
             }
         }
     }
 
-    /**
-     * 处理权限申请结果
-     */
+    /** 处理权限申请结果 */
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == 1001) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                // 用户允许了，发送测试通知激活系统识别
                 sendTestNotification();
                 Toast.makeText(this, "通知权限已开启", Toast.LENGTH_SHORT).show();
             } else {
