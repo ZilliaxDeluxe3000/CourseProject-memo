@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 分类数组 -->
+    <string-array name="categories">
+        <item>@string/category_work</item>
+        <item>@string/category_study</item>
+        <item>@string/category_other</item>
+    </string-array>
+    
+    <!-- 优先级数组 -->
+    <string-array name="priorities">
+        <item>@string/priority_high</item>
+        <item>@string/priority_medium</item>
+        <item>@string/priority_low</item>
+    </string-array>
+
+</resources>
